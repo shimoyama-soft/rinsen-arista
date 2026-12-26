@@ -720,27 +720,7 @@
           <img class="ov-keyvisual" src="assets/op-final-frame.png" alt="" aria-hidden="true">
           <div class="ov-tint" aria-hidden="true"></div>
           <div class="title-top">
-            <div class="title-dbg">
-              <button type="button" class="dbg-toggle" id="btnDebug" aria-expanded="false" aria-controls="dbgPanel">DEBUG</button>
-              <div class="dbg-panel" id="dbgPanel" role="group" aria-label="デバッグ用ステージセレクト" hidden>
-                <span class="dbg-label">デバッグ ステージセレクト</span>
-                <div class="dbg-row">
-                  <button type="button" class="dbgbtn" data-stage="1" aria-label="デバッグ：ステージ1から開始">1</button>
-                  <button type="button" class="dbgbtn" data-stage="2" aria-label="デバッグ：ステージ2から開始">2</button>
-                  <button type="button" class="dbgbtn" data-stage="3" aria-label="デバッグ：ステージ3から開始">3</button>
-                  <button type="button" class="dbgbtn" data-stage="4" aria-label="デバッグ：ステージ4から開始">4</button>
-                  <button type="button" class="dbgbtn" data-stage="5" aria-label="デバッグ：ステージ5から開始">5</button>
-                </div>
-                <button type="button" class="dbgmax" id="btnDbgMax" aria-pressed="false">最強装備<span class="dbgmax-state">OFF</span></button>
-                <button type="button" class="dbgmax" id="btnDbgAuto" aria-pressed="false">AUTOプレイ<span class="dbgmax-state">OFF</span></button>
-                <button type="button" class="dbgmax" id="btnDbgEnding">エンディング再生<span class="dbgmax-state">▶</span></button>
-                <span class="dbg-note">最強装備ON：全武器Lv.5（最大）で開始します。</span>
-                <span class="dbg-note">AUTOプレイON：自機が自動で移動・回避し、被弾しません（背景演出の確認用）。移動入力を入れるとその場で解除されます。</span>
-                <span class="dbg-note">エンディング再生：エンディング動画を再生します（確認用。クリア前でも再生できます）。</span>
-                <span class="dbg-note">デバッグ：選んだステージから開始（1周目・全5面）。デバッグプレイは記録されません。</span>
-                <span class="dbg-note" id="dbgLoopErr" hidden style="color:#ff8fab;"></span>
-              </div>
-            </div>
+            <div class="title-dbg" aria-hidden="true"></div>
             <button type="button" class="rank-open" id="btnRanking" aria-haspopup="true">🏆 RANKING</button>
             <div class="ov-hiscore"><span class="hlabel">HI-SCORE</span><span id="titleHi">00000000</span></div>
           </div>
@@ -3195,7 +3175,7 @@ document.getElementById('btnRetry').addEventListener('click', function(){ startG
    It never reaches the normal 出撃 start path. */
 var dbgMaxGear=false;
 var btnDbgMax=document.getElementById('btnDbgMax');
-btnDbgMax.addEventListener('click', function(){
+btnDbgMax&&btnDbgMax.addEventListener('click', function(){
   dbgMaxGear=!dbgMaxGear;
   btnDbgMax.classList.toggle('on', dbgMaxGear);
   btnDbgMax.setAttribute('aria-pressed', dbgMaxGear?'true':'false');
@@ -3206,7 +3186,7 @@ btnDbgMax.addEventListener('click', function(){
    combines freely with 最強装備. It never reaches the normal start path. */
 var dbgAuto=false;
 var btnDbgAuto=document.getElementById('btnDbgAuto');
-btnDbgAuto.addEventListener('click', function(){
+btnDbgAuto&&btnDbgAuto.addEventListener('click', function(){
   dbgAuto=!dbgAuto;
   btnDbgAuto.classList.toggle('on', dbgAuto);
   btnDbgAuto.setAttribute('aria-pressed', dbgAuto?'true':'false');
@@ -3221,13 +3201,13 @@ Array.prototype.forEach.call(document.querySelectorAll('.dbgbtn'), function(b){
    Tapping anywhere else on the title closes it again. */
 var btnDebug=document.getElementById('btnDebug'), dbgPanel=document.getElementById('dbgPanel');
 function closeDbgPanel(){ if(dbgPanel && !dbgPanel.hidden){ dbgPanel.hidden=true; btnDebug.setAttribute('aria-expanded','false'); } }
-btnDebug.addEventListener('click', function(){
+btnDebug&&btnDebug.addEventListener('click', function(){
   var open=dbgPanel.hidden;
   dbgPanel.hidden=!open;
   btnDebug.setAttribute('aria-expanded', open?'true':'false');
 });
 ovTitle.addEventListener('click', function(e){
-  if(!dbgPanel.hidden && !e.target.closest('.title-dbg')) closeDbgPanel();
+  if(dbgPanel && !dbgPanel.hidden && !e.target.closest('.title-dbg')) closeDbgPanel();
 });
 /* title HI-SCORE readout: mirrors the existing `hi` variable only
    (same 8-digit zero-padded format as the HUD) — no new storage. */
