@@ -770,7 +770,7 @@
         <div class="op-layer" id="opLayer" hidden>
           <video id="opVideo" src="assets/op-demo-1225.mp4" preload="auto" playsinline></video>
           <video id="opVideoAlt" src="assets/op-demo-alt-1225.mp4" preload="auto" playsinline hidden></video>
-          <video id="endingVideo" src="assets/ending-1225.mp4" preload="auto" playsinline hidden></video>
+          <video id="endingVideo" preload="none" playsinline hidden></video>
           <div class="op-skip" aria-hidden="true">TAP TO SKIP</div>
         </div>
 
@@ -5832,6 +5832,25 @@ function draw(){
    key visual, so it moved into the DEBUG panel). It is never part of the attract rotation. */
 var opLayer=document.getElementById('opLayer'), opVideo=document.getElementById('opVideo'), opVideoAlt=document.getElementById('opVideoAlt');
 var endingVideo=document.getElementById('endingVideo');
+/* Lazy loading (the ending movie is NOT part of the initial load):
+   the element ships with no src and preload="none", and the boot
+   gate does not wait on it, so the game boots on the OP movies
+   alone. Once the boot gate completes, loadEndingVideo() points
+   the element at assets/ending-1225.mp4 and starts the fetch in
+   the background — by the time a run can clear a loop the file is
+   normally buffered. startOp() also calls it, so a playback
+   request that somehow arrives first (the DEBUG panel's ending
+   button, or a very fast clear) starts the load itself; play()
+   then drives the download and the usual white fade + progress
+   watchdog cover the wait, while a media error still degrades to
+   an instant endOp -> next loop / title, exactly as before. */
+var endingLoadStarted=false;
+function loadEndingVideo(){
+  if(!endingVideo || endingLoadStarted) return;
+  endingLoadStarted=true;
+  endingVideo.src='assets/ending-1225.mp4';
+  try{ endingVideo.load(); }catch(e){}
+}
 var opActive=opVideo;   /* the movie the OP machinery currently drives (the boot OP's v2 until an attract picks otherwise) */
 var opDest='title';     /* where endOp() lands: 'title' (OP / attract / ending replay) or 'play' (loop-clear ending -> next loop) */
 var opOnEnd=null;       /* one-shot continuation endOp() runs after landing (the deferred next-loop voice + BGM on a loop clear) */
@@ -5934,6 +5953,7 @@ function opArmWatchdog(seq, vid){
 }
 function startOp(vid, dest, onEnd){
   if(!vid || !opLayer) return;
+  if(vid===endingVideo) loadEndingVideo();   /* lazy movie: make sure the background load is under way before attempting playback */
   opActive=vid;
   opDest=dest||'title';   /* OP / attract / ending replay omit this and land on the title, exactly as before */
   opOnEnd=onEnd||null;
@@ -6020,11 +6040,13 @@ if(opLayer) opLayer.addEventListener('pointerdown', function(e){ e.preventDefaul
      - images: img.complete (true once loaded OR failed — a failed
        image settles too, so one bad file can never hang the boot;
        the in-game fallbacks still cover it, as before)
-     - OP videos (BOTH movies) and the ending movie: readyState>=3
-       (enough buffered to play), or a media error (settled — the
-       attract rotation then skips that OP movie, via the .error
-       checks in nextAttractVideo(); an errored ending degrades to
-       an instant endOp -> next loop / title, via the same chain)
+     - OP videos (BOTH movies): readyState>=3 (enough buffered to
+       play), or a media error (settled — the attract rotation then
+       skips that OP movie, via the .error checks in
+       nextAttractVideo()). The ending movie is NOT gated on: it
+       lazy-loads in the background once the boot completes (see
+       loadEndingVideo); if it later errors, playback degrades to
+       an instant endOp -> next loop / title, via the same chain
      - announcer / BGM: the decoded buffer exists, or the loader
        flag has cleared (decode done, failed, or never started
        because WebAudio / fetch is unavailable)
@@ -6062,7 +6084,9 @@ var bootBgmFiles=[];
    that bare rendering for the finished game. This audit re-reads
    the same readiness signals and counts the failures:
      - images: complete with naturalWidth===0 (the load failed)
-     - the three movies: a media .error is set
+     - the movies: a media .error is set (the ending movie only
+       once its lazy background load was requested — an element
+       with no src yet is simply not loaded, not a failure)
      - audio: one preload="metadata" <audio> probe per unique file.
        Media elements can load file:// neighbours that fetch()
        cannot (the WebAudio decode path is unavailable for local
@@ -6082,7 +6106,7 @@ function evalAssetWarn(){
   if(assetWarnOn) return;
   var fails=assetAudioFails;
   bootImgs.forEach(function(im){ if(im.complete && im.naturalWidth===0) fails++; });
-  [opVideo, opVideoAlt, endingVideo].forEach(function(v){ if(v && v.error) fails++; });
+  [opVideo, opVideoAlt, endingVideo].forEach(function(v){ if(v && v.error && (v!==endingVideo || endingLoadStarted)) fails++; });   /* the ending movie counts only once its lazy load was actually requested: no src yet = not loaded yet, never a media error */
   if(fails>=ASSET_FAIL_MIN) assetWarnOn=true;
 }
 (function(){
@@ -6127,7 +6151,6 @@ function bootProgress(){
   bootImgs.forEach(function(im, i){ total++; if(bootLatch('img'+i, im.complete)) done++; });
   total++; if(bootLatch('vid0', !!(opVideo && (opVideo.readyState>=3 || opVideo.error)))) done++;
   total++; if(bootLatch('vid1', !!(opVideoAlt && (opVideoAlt.readyState>=3 || opVideoAlt.error)))) done++;
-  total++; if(bootLatch('vid2', !!(endingVideo && (endingVideo.readyState>=3 || endingVideo.error)))) done++;
   Object.keys(ANNOUNCE).forEach(function(k){ total++; if(bootLatch('ann:'+k, !!(announceBuffers[k] || !announceLoading[k]))) done++; });
   bootBgmFiles.forEach(function(f){ total++; if(bootLatch('bgm:'+f, !!(bgmBuffers[f] || !bgmLoading[f]))) done++; });
   return total ? done/total : 1;
@@ -6140,6 +6163,7 @@ function bootCheck(){
   if(p<1 || bootDone) return;
   bootDone=true;
   evalAssetWarn();   /* asset-failure audit: if the art is missing in bulk, arm the notice (probes keep re-evaluating as they settle) */
+  loadEndingVideo();   /* boot gate done: start fetching the ending movie in the background (it is deliberately not part of the gate) */
   if(bootTimer){ clearInterval(bootTimer); bootTimer=null; }
   if(bootLayer){
     bootLayer.classList.add('boot-done');
