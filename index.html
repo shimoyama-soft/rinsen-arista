@@ -110,7 +110,67 @@
   /* gamepad menu selection: the overlay button the pad is pointing at */
   .pad-focus{ outline:2.5px solid var(--gold); outline-offset:3px; filter:brightness(1.2); }
   .pause-note{ font-size:11px; line-height:1.45; color:#8fa0d8; margin:0; }
-  .final-score{ font-family:Orbitron, monospace; font-size:34px; font-weight:800; color:var(--gold); }
+  .final-score{ font-family:Orbitron, monospace; font-size:34px; font-weight:800; color:var(--gold); transition:opacity .3s ease, transform .3s ease; }
+  /* ===== Game-over layout (shaped to fit the frame) =====
+     The game-over stack used to overflow the frame on phone
+     widths (the GAME OVER title clipped at the top and RETRY was
+     pushed off the bottom), so this overlay is deliberately
+     compact: a smaller title, tighter gaps, RETRY + TITLE on one
+     row, and no duplicated numbers — the settlement panel's TOTAL
+     row IS the final score, so the old hero .final-score element
+     is display:none here (it stays in the DOM with the final value
+     in its textContent, which is all the ranking module reads).
+     justify-content:safe center keeps the stack centred when it
+     fits and top-anchored (never clipped) if it ever doesn't. */
+  #ovOver{ gap:8px; padding:14px 16px; justify-content:safe center; overflow-y:auto; }
+  #ovOver .ov-title{ font-size:34px; }
+  #ovOver .final-score{ display:none; }
+  #overDetail{ font-size:12.5px; line-height:1.55; max-width:340px; margin:0; }
+  #ovOver .ov-row{ align-items:center; }
+  #ovOver .bigbtn{ margin-top:0; padding:10px 28px; font-size:16px; }
+  .rank-send-note:empty{ display:none; }
+  /* ===== Game-over settlement sequence =====
+     The panel is a receipt the game-over sequence fills in step by
+     step (SCORE counts up, the BANK converts with coin sounds, then
+     TOTAL lands as the final number). No panel header — SCORE /
+     BANK BONUS / TOTAL read plainly on their own. While #ovOver
+     carries .settling, the detail line stays invisible (its
+     textContent already holds the FINAL values — the ranking
+     module reads them the moment this overlay unhides)
+     and the send / retry / title controls are dimmed and inert;
+     tapping anywhere else on the overlay, or pressing pad A, skips
+     straight to the finished state. */
+  .settle-panel{
+    width:100%; max-width:330px; padding:9px 16px 8px;
+    background:rgba(8,12,36,.66); border:1px solid rgba(120,200,255,.35); border-radius:10px;
+    box-shadow:inset 0 0 18px rgba(40,120,255,.10);
+  }
+  .settle-row{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:3px 0;
+    opacity:0; transform:translateY(6px); transition:opacity .25s ease, transform .25s ease; }
+  .settle-row.on{ opacity:1; transform:none; }
+  .settle-label{ font-family:Orbitron, monospace; font-size:11px; font-weight:700; letter-spacing:.18em; color:#8fa5d9; white-space:nowrap; }
+  .settle-label .settle-sub{ margin-left:7px; font-size:9.5px; letter-spacing:.08em; color:#6d7fb5; }
+  .settle-value{ font-family:Orbitron, monospace; font-size:19px; font-weight:800; color:#eef2ff; white-space:nowrap; }
+  .settle-value.gold{ color:var(--gold); text-shadow:0 0 10px rgba(255,210,63,.45); }
+  .settle-row-total{ border-top:1px dashed rgba(120,200,255,.35); margin-top:5px; padding-top:8px; }
+  .settle-row-total .settle-label{ color:#dbe4ff; }
+  .settle-row-total .settle-value{ font-size:23px; color:#fff; text-shadow:0 0 12px rgba(56,225,255,.55); }
+  .settle-record{ margin-top:7px; text-align:center; font-family:Orbitron, monospace; font-size:14px; font-weight:800;
+    letter-spacing:.22em; text-indent:.22em; color:#04122b;
+    background:linear-gradient(180deg,#ffe97a,#ffd23f); border-radius:999px; padding:5px 10px;
+    box-shadow:0 0 18px rgba(255,210,63,.65); animation:settleRecordPulse .8s ease-in-out infinite alternate; }
+  .settle-record[hidden]{ display:none; }
+  @keyframes settleRecordPulse{ from{ transform:scale(1); } to{ transform:scale(1.05); } }
+  .settle-skip{ margin-top:6px; text-align:center; font-family:Orbitron, monospace; font-size:9.5px; font-weight:700;
+    letter-spacing:.26em; text-indent:.26em; color:#8fa0d8; animation:settleSkipBlink 1.2s steps(1,end) infinite; }
+  @keyframes settleSkipBlink{ 0%,55%{ opacity:.9; } 56%,100%{ opacity:.25; } }
+  #ovOver:not(.settling) .settle-skip{ display:none; }
+  #ovOver.settling .final-score{ opacity:0; transform:scale(.82); }
+  #ovOver.settling #overDetail{ opacity:0; }
+  #overDetail{ transition:opacity .3s ease; }
+  #ovOver.settling .rank-send, #ovOver.settling #btnRetry, #ovOver.settling #btnToTitle{ opacity:.30; pointer-events:none; }
+  .final-score.settle-pop{ animation:settlePop .5s cubic-bezier(.2,.9,.3,1.4) both; }
+  @keyframes settlePop{ 0%{ transform:scale(.6); filter:brightness(2.2); } 60%{ transform:scale(1.14); } 100%{ transform:scale(1); filter:brightness(1); } }
   .ov-row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
   /* ===== Title screen layout (face-first composition) =====
      The key visual's face (eyes ~64%, nose ~71%, mouth ~76%, chin
@@ -275,7 +335,8 @@
   #btnSendScore:disabled{ opacity:.45; }
   .rank-send-note{ margin:0; min-height:15px; font-size:11px; line-height:1.45; color:#8fa0d8; }
   @media (prefers-reduced-motion: reduce){
-    .title-logo, .push-start, .menu-start .cursor, .op-skip, .boot-dots span{ animation:none; }
+    .title-logo, .push-start, .menu-start .cursor, .op-skip, .boot-dots span, .settle-record, .settle-skip, .final-score.settle-pop{ animation:none; }
+    .settle-row{ transition:none; }
   }
   /* --- Title top bar: DEBUG menu button (left) + HI-SCORE (right) ---
      Sits over the dark corners of the key visual, clear of the hair
@@ -310,6 +371,14 @@
   .dbgmax.on{ border-color:#ffd23f; color:#ffd23f; box-shadow:0 0 10px rgba(255,210,63,.35); }
   .dbgmax.on .dbgmax-state{ color:#ffd23f; }
   .dbgmax:active{ transform:scale(.97); }
+  /* debug HI-SCORE reset: quiet by default; while armed (after the
+     first tap, waiting for the confirming second tap) it turns red
+     so the destructive state reads at a glance, and DONE flashes
+     green once the reset has actually run. */
+  .dbg-reset.armed{ border-color:#ff4757; color:#ffb3c1; background:rgba(90,14,28,.78); box-shadow:0 0 10px rgba(255,71,87,.45); }
+  .dbg-reset.armed .dbgmax-state{ color:#ffb3c1; }
+  .dbg-reset.done{ border-color:#37e08b; color:#8ff0bd; }
+  .dbg-reset.done .dbgmax-state{ color:#8ff0bd; }
   .dbg-note{ font-size:10px; line-height:1.45; color:#8fa0d8; }
 
   /* ===== OP demo layer =====
@@ -472,6 +541,15 @@
     .rank-pos{ font-size:2.5cqw; }
     .rank-total{ font-size:2.29cqw; }
     .rank-send-note{ font-size:2.29cqw; }
+    .settle-panel{ max-width:68.75cqw; }
+    #ovOver .ov-title{ font-size:7.08cqw; }
+    #overDetail{ font-size:2.6cqw; max-width:70.83cqw; }
+    .settle-label{ font-size:2.29cqw; }
+    .settle-label .settle-sub{ font-size:1.98cqw; }
+    .settle-value{ font-size:3.96cqw; }
+    .settle-row-total .settle-value{ font-size:4.79cqw; }
+    .settle-record{ font-size:2.92cqw; }
+    .settle-skip{ font-size:1.98cqw; }
     #rankName{ font-size:2.92cqw; }
     .dbg-panel{ width:48.33cqw; }
     .framebomb{ width:13.75cqw; height:13.75cqw; right:2.5cqw; bottom:15.83cqw; font-size:2.6cqw; }
@@ -737,6 +815,22 @@
 
         <div class="overlay" id="ovOver" hidden>
           <div class="ov-title">GAME OVER</div>
+          <div class="settle-panel" id="settlePanel" aria-label="清算">
+            <div class="settle-row" id="settleRowScore">
+              <span class="settle-label">SCORE</span>
+              <span class="settle-value" id="settleScoreVal">0</span>
+            </div>
+            <div class="settle-row" id="settleRowBank">
+              <span class="settle-label">BANK BONUS<span class="settle-sub" id="settleBankMeta">—</span></span>
+              <span class="settle-value gold" id="settleBankVal">+0</span>
+            </div>
+            <div class="settle-row settle-row-total" id="settleRowTotal">
+              <span class="settle-label">TOTAL</span>
+              <span class="settle-value" id="settleTotalVal">0</span>
+            </div>
+            <div class="settle-record" id="settleRecord" hidden>★ NEW RECORD ★</div>
+            <div class="settle-skip" aria-hidden="true">TAP TO SKIP ▸▸</div>
+          </div>
           <div class="final-score" id="finalScore">0</div>
           <p class="ov-sub" id="overDetail">—</p>
           <div class="rank-send" id="rankSend">
@@ -746,8 +840,10 @@
             </div>
             <p class="rank-send-note" id="rankSendNote"></p>
           </div>
-          <button class="bigbtn" id="btnRetry">↻ RETRY</button>
-          <button class="ghostbtn" id="btnToTitle">TITLE</button>
+          <div class="ov-row">
+            <button class="bigbtn" id="btnRetry">↻ RETRY</button>
+            <button class="ghostbtn" id="btnToTitle">TITLE</button>
+          </div>
         </div>
 
         <div class="overlay" id="ovPause" hidden>
@@ -850,11 +946,6 @@
 
   </div>
 </div>
-
-<footer style="max-width:480px;margin:10px auto 26px;padding:0 14px;text-align:center;font-size:11px;line-height:1.7;color:#8a93a6;">
-  本作品は『ブルーアーカイブ』の非公式ファンメイド作品です。公式（ネクソン／Yostar）とは関係ありません。<br>
-  This is an unofficial fan-made work. Not affiliated with the official game.
-</footer>
 
 <script>
 (function(){
@@ -1033,7 +1124,24 @@ var sfx={
   /* AUTO CASH (a hit force-cashes the bank at half rate): a short
      DESCENDING two-note coin sound — the BONUS cash-in (power()) rises,
      this one falls, so the ear can tell the worse deal instantly. */
-  autoCash:function(){ beep(1320,0.07,'square',0.04,990); setTimeout(function(){ beep(880,0.11,'square',0.04,660); },60); }
+  autoCash:function(){ beep(1320,0.07,'square',0.04,990); setTimeout(function(){ beep(880,0.11,'square',0.04,660); },60); },
+  /* --- game-over settlement (清算) sounds ---
+     settleTick: the count-up blip; its pitch climbs with the
+     count's progress (p in 0..1) so a long count audibly rises
+     toward its total. Far quieter than pop() — it fires ~12 times
+     per count. settleCoin: the classic two-note coin (high note,
+     then a longer brighter one) for the BANK conversion.
+     settleConfirm: a settled two-note "ka-ching done" for a row
+     landing. settleFanfare: the TOTAL landing — a four-note rising
+     arpeggio plus a soft final chord. recordSparkle: a fast
+     triangle-wave twinkle layered over the fanfare when the run
+     sets a new hi-score. All go through beep(), so soundOn gates
+     every one of them. */
+  settleTick:function(p){ beep(1150+(p||0)*750,0.03,'square',0.016,900); },
+  settleCoin:function(){ beep(988,0.07,'square',0.04); setTimeout(function(){ beep(1319,0.17,'square',0.04); },55); },
+  settleConfirm:function(){ beep(784,0.08,'square',0.038); setTimeout(function(){ beep(1175,0.13,'square',0.038); },70); },
+  settleFanfare:function(){ var notes=[523,659,784,1047]; for(var fi=0; fi<notes.length; fi++){ (function(f,delay){ setTimeout(function(){ beep(f,0.14,'square',0.042); },delay); })(notes[fi], fi*85); } setTimeout(function(){ beep(1319,0.32,'square',0.036); beep(659,0.32,'triangle',0.05); },370); },
+  recordSparkle:function(){ var notes=[1047,1319,1568,2093]; for(var si=0; si<notes.length; si++){ (function(f,delay){ setTimeout(function(){ beep(f,0.12,'triangle',0.048); },delay); })(notes[si], si*70); } }
 };
 
 /* ---------- announcer voice (single channel) ----------
@@ -1738,12 +1846,12 @@ function pollGamepads(){
    padTakeEdge() spends an edge, so one press fires at most once —
    across the UI handler, the play block, and update()'s two
    substeps combined. */
-var padNow={present:false,a:false,start:false,up:false,down:false,ax:0,ay:0};
-var padEdge={a:false,start:false,up:false,down:false};
-var padBtnPrev={a:false,start:false,up:false,down:false};
+var padNow={present:false,a:false,start:false,up:false,down:false,left:false,right:false,ax:0,ay:0};
+var padEdge={a:false,start:false,up:false,down:false,left:false,right:false};
+var padBtnPrev={a:false,start:false,up:false,down:false,left:false,right:false};
 function samplePad(){
   var gps=pollGamepads();
-  var s={present:false,a:false,start:false,up:false,down:false,ax:0,ay:0};
+  var s={present:false,a:false,start:false,up:false,down:false,left:false,right:false,ax:0,ay:0};
   var bestMag=-1;
   for(var si2=0; si2<gps.length; si2++){
     var g=gps[si2];
@@ -1753,6 +1861,8 @@ function samplePad(){
     if(g.buttons[9]&&g.buttons[9].pressed) s.start=true;
     if(g.buttons[12]&&g.buttons[12].pressed) s.up=true;
     if(g.buttons[13]&&g.buttons[13].pressed) s.down=true;
+    if(g.buttons[14]&&g.buttons[14].pressed) s.left=true;
+    if(g.buttons[15]&&g.buttons[15].pressed) s.right=true;
     var gx=g.axes&&g.axes.length>0?(g.axes[0]||0):0;
     var gy=g.axes&&g.axes.length>1?(g.axes[1]||0):0;
     var mag=Math.max(Math.abs(gx),Math.abs(gy));
@@ -1762,7 +1872,9 @@ function samplePad(){
   padEdge.start=s.start&&!padBtnPrev.start;
   padEdge.up=s.up&&!padBtnPrev.up;
   padEdge.down=s.down&&!padBtnPrev.down;
-  padBtnPrev.a=s.a; padBtnPrev.start=s.start; padBtnPrev.up=s.up; padBtnPrev.down=s.down;
+  padEdge.left=s.left&&!padBtnPrev.left;
+  padEdge.right=s.right&&!padBtnPrev.right;
+  padBtnPrev.a=s.a; padBtnPrev.start=s.start; padBtnPrev.up=s.up; padBtnPrev.down=s.down; padBtnPrev.left=s.left; padBtnPrev.right=s.right;
   padNow=s;
 }
 function padTakeEdge(name){
@@ -1924,7 +2036,7 @@ function reset(){
 function startGame(startStage, isDebug, maxGear, autoPlay){
   if(state==='loading') return;   /* NOW LOADING gate: a run can only start once every asset has settled, so the first frames of play never show the shape-drawn placeholder sprites */
   if(state==='op'){ endOp(true); return; }   /* a start control can only be reached from the title; anything arriving during the OP is a skip, never a launch */
-  audio(); Object.keys(WEAPON_VOICE).forEach(loadWeaponVoice); reset(); state='play';
+  audio(); Object.keys(WEAPON_VOICE).forEach(loadWeaponVoice); cancelSettlement(); reset(); state='play';
   var st=parseInt(startStage,10);
   if(isFinite(st) && st>=1) stage=Math.min(5, st);
   debugRun=!!isDebug;
@@ -3099,6 +3211,154 @@ function hurtPlayer(){
     setTimeout(gameOver, 900);
   }
 }
+/* ---------- game-over settlement (清算) presentation ----------
+   gameOver() finalises the run's numbers FIRST (bank settled in
+   full, hi-score folded in, #finalScore / #overDetail filled with
+   the FINAL text — the ranking module reads both the moment this
+   overlay unhides, so they are never animated) and only then hands
+   the presentation to runSettlement(). The settlement panel is a
+   separate receipt that performs the same numbers in steps, each
+   with its own sound:
+     1. SCORE row appears and counts up (rising settleTick blips)
+        to the score the run itself earned, then a confirm blip.
+     2. BANK BONUS row appears: the leftover bank x the final tier
+        multiplier counts up under repeating coin sounds. A run
+        with no bank shows +0 and a single dull tick instead.
+     3. TOTAL row appears and counts from the run score up to the
+        grand total (the merge made audible), landing with the
+        fanfare — plus a NEW RECORD badge and a sparkle arpeggio
+        if the run beat the hi-score. (TOTAL is the final number
+        on screen; the hidden .final-score only feeds the ranking
+        module, it is not displayed a second time.)
+   While the sequence runs, #ovOver carries .settling (detail
+   line invisible, controls dimmed and inert — see the
+   CSS). Tapping the overlay (outside any control) or pressing
+   pad A skips to the finished state; the pad path is handled in
+   pollPadUI. With prefers-reduced-motion the whole sequence is
+   skipped: every row lands at once with a single confirm sound.
+   All timers / rAF handles are tracked so startGame / goToTitle
+   can cancel a sequence outright via cancelSettlement(). */
+var settleTimers=[], settleRaf=0, settleActive=false, settleData=null;
+function settleAfter(ms, fn){ var id=setTimeout(fn, ms); settleTimers.push(id); return id; }
+function settleClearTimers(){
+  for(var i=0; i<settleTimers.length; i++) clearTimeout(settleTimers[i]);
+  settleTimers=[];
+  if(settleRaf){ try{ cancelAnimationFrame(settleRaf); }catch(e){} settleRaf=0; }
+}
+function cancelSettlement(){
+  settleClearTimers();
+  settleActive=false;
+  if(ovOver) ovOver.classList.remove('settling');
+}
+/* count one panel value from -> to over dur ms with an ease-out,
+   ticking (pitch rising with progress) as it goes. The FINAL text
+   is always the exact locale-formatted value. */
+function settleCount(el, from, to, dur, prefix){
+  if(!el) return;
+  var fmt=function(v){ return (prefix||'')+Math.round(v).toLocaleString(); };
+  if(dur<=0 || to===from){ el.textContent=fmt(to); return; }
+  var t0=(window.performance&&performance.now)?performance.now():(Date.now?Date.now():0);
+  var lastTick=0;
+  var step=function(now){
+    if(!settleActive) return;   /* skipped / cancelled: finishSettlement has already written the final text */
+    var p=Math.min(1,(now-t0)/dur);
+    var eased=1-Math.pow(1-p,2);
+    el.textContent=fmt(from+(to-from)*eased);
+    if(p<1 && now-lastTick>75){ lastTick=now; sfx.settleTick(p); }
+    if(p<1) settleRaf=requestAnimationFrame(step); else settleRaf=0;
+  };
+  settleRaf=requestAnimationFrame(step);
+}
+/* land the settlement in its finished state (natural end or skip) */
+function finishSettlement(quiet){
+  if(!settleData) return;
+  settleClearTimers();
+  settleActive=false;
+  var d=settleData;
+  var scoreVal=document.getElementById('settleScoreVal');
+  var bankVal=document.getElementById('settleBankVal');
+  var totalVal=document.getElementById('settleTotalVal');
+  if(scoreVal) scoreVal.textContent=d.pre.toLocaleString();
+  if(bankVal) bankVal.textContent='+'+d.bankSettle.toLocaleString();
+  if(totalVal) totalVal.textContent=d.total.toLocaleString();
+  ['settleRowScore','settleRowBank','settleRowTotal'].forEach(function(id){
+    var row=document.getElementById(id); if(row) row.classList.add('on');
+  });
+  var rec=document.getElementById('settleRecord');
+  if(rec) rec.hidden=!d.isRecord;
+  ovOver.classList.remove('settling');
+  var hero=document.getElementById('finalScore');
+  if(hero && !quiet){ hero.classList.remove('settle-pop'); void hero.offsetWidth; hero.classList.add('settle-pop'); }
+}
+function runSettlement(d){
+  settleData=d;
+  settleClearTimers();
+  var scoreRow=document.getElementById('settleRowScore');
+  var bankRow=document.getElementById('settleRowBank');
+  var totalRow=document.getElementById('settleRowTotal');
+  var scoreVal=document.getElementById('settleScoreVal');
+  var bankVal=document.getElementById('settleBankVal');
+  var totalVal=document.getElementById('settleTotalVal');
+  var bankMeta=document.getElementById('settleBankMeta');
+  var rec=document.getElementById('settleRecord');
+  var hero=document.getElementById('finalScore');
+  if(!scoreRow || !scoreVal){ settleActive=false; return; }   /* panel missing: the plain game-over screen still works */
+  [scoreRow,bankRow,totalRow].forEach(function(r){ if(r) r.classList.remove('on'); });
+  if(hero) hero.classList.remove('settle-pop');
+  if(rec) rec.hidden=true;
+  scoreVal.textContent='0';
+  if(bankVal) bankVal.textContent='+0';
+  if(totalVal) totalVal.textContent=d.pre.toLocaleString();
+  if(bankMeta) bankMeta.textContent= d.bankRaw>0 ? (d.bankRaw.toLocaleString()+' × '+d.mult.toFixed(1)) : '';
+  var reduceMotion=false;
+  try{ reduceMotion=!!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(rmErr){}
+  if(reduceMotion){
+    settleActive=false;
+    finishSettlement(true);
+    if(d.bankSettle>0) sfx.settleConfirm();
+    return;
+  }
+  settleActive=true;
+  ovOver.classList.add('settling');
+  /* 1) the run's own score */
+  settleAfter(400, function(){
+    if(scoreRow) scoreRow.classList.add('on');
+    settleCount(scoreVal, 0, d.pre, d.pre>0?850:120, '');
+    settleAfter(d.pre>0?900:180, function(){ sfx.settleConfirm(); });
+  });
+  /* 2) the bank conversion */
+  settleAfter(1650, function(){
+    if(bankRow) bankRow.classList.add('on');
+    if(d.bankSettle>0){
+      sfx.settleCoin();
+      settleAfter(420, function(){ sfx.settleCoin(); });
+      settleCount(bankVal, 0, d.bankSettle, 820, '+');
+      settleAfter(880, function(){ sfx.settleConfirm(); });
+    } else {
+      if(bankVal) bankVal.textContent='+0';
+      sfx.settleTick(0);
+    }
+  });
+  /* 3) the total, then the hero reveal */
+  settleAfter(2900, function(){
+    if(totalRow) totalRow.classList.add('on');
+    if(d.bankSettle>0){ sfx.settleCoin(); settleCount(totalVal, d.pre, d.total, 700, ''); }
+    settleAfter(d.bankSettle>0?760:300, function(){
+      finishSettlement(false);
+      if(d.isRecord){ sfx.settleFanfare(); settleAfter(280, function(){ sfx.recordSparkle(); }); }
+      else if(d.bankSettle>0) sfx.settleFanfare();
+      else sfx.settleConfirm();
+    });
+  });
+}
+/* tap-to-skip: a pointerdown anywhere on the game-over overlay
+   except on a control finishes the settlement at once */
+ovOver.addEventListener('pointerdown', function(e){
+  if(!settleActive) return;
+  if(e.target && e.target.closest && e.target.closest('button, input, a')) return;
+  finishSettlement(true);
+  sfx.settleTick(0.5);
+});
 function gameOver(){
   if(state==='over') return;
   state='over';
@@ -3108,15 +3368,22 @@ function gameOver(){
   /* BANK settlement: the BONUS orb no longer drains the bank, so the
      run's leftover graze savings convert HERE, in full (bank x the
      tier multiplier at the moment the run ended), before the score
-     is finalised and the hi-score folded in. Shown as its own item
-     in the detail line so the player sees what the bank was worth. */
-  var bankSettle = bank>0 ? Math.round(bank*scoreMult()) : 0;
+     is finalised and the hi-score folded in. Shown as the BANK
+     BONUS row of the settlement panel (the detail line no longer
+     repeats it, nor the hi-score — the panel is the receipt). */
+  var preScore=score;
+  var bankRaw=bank;
+  var settleMult=scoreMult();
+  var bankSettle = bank>0 ? Math.round(bank*settleMult) : 0;
+  var prevHi=hi;
   if(bankSettle>0){ score+=bankSettle; bank=0; }
+  var isRecord = !debugRun && score>0 && score>prevHi;
   if(!debugRun){ hi=Math.max(hi,score); try{ if(window.localStorage) localStorage.setItem(HI_KEY, String(hi)); }catch(hiErr2){} }   /* debug stage-select runs never update the hi-score */
   document.getElementById('finalScore').textContent=score.toLocaleString();
-  document.getElementById('overDetail').textContent='REACHED: LOOP '+lap+' - STAGE '+stage+' / FINAL WEAPON '+WEAPONS[player.weapon].code+' '+WEAPONS[player.weapon].name+' Lv.'+player.wlv+' / GRAZE '+grazesTotal+' / MAX TIER '+TIER_NAMES[maxTier]+(bankSettle>0?' / BANK BONUS +'+bankSettle.toLocaleString():'')+' / HI-SCORE '+hi.toLocaleString()+(debugRun?' / DEBUG PLAY (NOT RECORDED)':'');
+  document.getElementById('overDetail').textContent='REACHED: LOOP '+lap+' - STAGE '+stage+' / FINAL WEAPON '+WEAPONS[player.weapon].code+' '+WEAPONS[player.weapon].name+' Lv.'+player.wlv+' / GRAZE '+grazesTotal+' / MAX TIER '+TIER_NAMES[maxTier]+(debugRun?' / DEBUG PLAY (NOT RECORDED)':'');
   ovOver.hidden=false; btnPause.disabled=true; btnBomb.disabled=true;
   document.getElementById('btnBomb2').hidden=true;
+  runSettlement({ pre:preScore, bankRaw:bankRaw, mult:settleMult, bankSettle:bankSettle, total:score, isRecord:isRecord });
 }
 function updateBombBtn(){
   btnBomb.textContent='💥 SUPERNOVA ×'+bombs;
@@ -3249,6 +3516,48 @@ btnDbgAuto&&btnDbgAuto.addEventListener('click', function(){
   btnDbgAuto.setAttribute('aria-pressed', dbgAuto?'true':'false');
   btnDbgAuto.querySelector('.dbgmax-state').textContent=dbgAuto?'ON':'OFF';
 });
+/* debug HI-SCORE reset: two-tap in-page confirmation (native
+   dialogs do not work in the sandboxed frame, so the button itself
+   is the confirmation). The first tap only ARMS it for a few seconds —
+   the button turns red and its state reads SURE? — and a second tap
+   while armed actually clears the hi-score: hi back to 0 in memory,
+   the HI_KEY entry removed from storage (guarded exactly like the
+   other hi-score writes, so a storage-less frame just keeps the
+   session reset), and the title readout refreshed. Closing the
+   panel (see closeDbgPanel / the DEBUG toggle below) or letting the
+   arm timer lapse disarms it without touching anything. */
+var dbgResetArmed=false, dbgResetTimer=0, dbgResetDoneTimer=0;
+var btnDbgResetHi=document.getElementById('btnDbgResetHi');
+function disarmDbgReset(){
+  dbgResetArmed=false;
+  if(dbgResetTimer){ clearTimeout(dbgResetTimer); dbgResetTimer=0; }
+  if(dbgResetDoneTimer){ clearTimeout(dbgResetDoneTimer); dbgResetDoneTimer=0; }
+  if(!btnDbgResetHi) return;
+  btnDbgResetHi.classList.remove('armed');
+  btnDbgResetHi.classList.remove('done');
+  var st=btnDbgResetHi.querySelector('.dbgmax-state');
+  if(st) st.textContent='TAP';
+}
+if(btnDbgResetHi) btnDbgResetHi.addEventListener('click', function(){
+  if(!dbgResetArmed){
+    dbgResetArmed=true;
+    if(dbgResetDoneTimer){ clearTimeout(dbgResetDoneTimer); dbgResetDoneTimer=0; }
+    btnDbgResetHi.classList.remove('done');
+    btnDbgResetHi.classList.add('armed');
+    btnDbgResetHi.querySelector('.dbgmax-state').textContent='SURE?';
+    dbgResetTimer=setTimeout(disarmDbgReset, 3500);
+    return;
+  }
+  if(dbgResetTimer){ clearTimeout(dbgResetTimer); dbgResetTimer=0; }
+  dbgResetArmed=false;
+  hi=0;
+  try{ if(window.localStorage) localStorage.removeItem(HI_KEY); }catch(hiErr3){}
+  refreshTitleHi();
+  btnDbgResetHi.classList.remove('armed');
+  btnDbgResetHi.classList.add('done');
+  btnDbgResetHi.querySelector('.dbgmax-state').textContent='DONE';
+  dbgResetDoneTimer=setTimeout(disarmDbgReset, 1800);
+});
 /* debug stage select: each numbered button starts that stage as a debug run */
 Array.prototype.forEach.call(document.querySelectorAll('.dbgbtn'), function(b){
   b.addEventListener('click', function(){ closeDbgPanel(); startGame(parseInt(b.getAttribute('data-stage'),10), true, dbgMaxGear, dbgAuto); });
@@ -3257,11 +3566,12 @@ Array.prototype.forEach.call(document.querySelectorAll('.dbgbtn'), function(b){
    dropdown panel that is closed by default and opens only on tap.
    Tapping anywhere else on the title closes it again. */
 var btnDebug=document.getElementById('btnDebug'), dbgPanel=document.getElementById('dbgPanel');
-function closeDbgPanel(){ if(dbgPanel && !dbgPanel.hidden){ dbgPanel.hidden=true; btnDebug.setAttribute('aria-expanded','false'); } }
+function closeDbgPanel(){ if(dbgPanel && !dbgPanel.hidden){ dbgPanel.hidden=true; btnDebug.setAttribute('aria-expanded','false'); disarmDbgReset(); } }
 btnDebug&&btnDebug.addEventListener('click', function(){
   var open=dbgPanel.hidden;
   dbgPanel.hidden=!open;
   btnDebug.setAttribute('aria-expanded', open?'true':'false');
+  if(!open) disarmDbgReset();
 });
 ovTitle.addEventListener('click', function(e){
   if(dbgPanel && !dbgPanel.hidden && !e.target.closest('.title-dbg')) closeDbgPanel();
@@ -3274,7 +3584,7 @@ refreshTitleHi();
 /* return to title: hide every overlay, show the title, reset the run.
    Runs abandoned via pause are not recorded as high scores. */
 function goToTitle(){
-  state='title'; stopBgm(); ovOver.hidden=true; ovPause.hidden=true; ovTitle.hidden=false; closeDbgPanel(); reset();
+  state='title'; stopBgm(); cancelSettlement(); ovOver.hidden=true; ovPause.hidden=true; ovTitle.hidden=false; closeDbgPanel(); reset();
   titleIdle=0;   /* attract OP timer restarts from here — no instant replay after returning */
   refreshTitleHi();
   btnPause.disabled=true; btnBomb.disabled=true;
@@ -3415,10 +3725,22 @@ updateBombBtn();
      - 'title': Start begins the game (the keyboard's space). While
        the DEBUG panel is open the pad stays out of it — that panel
        is a pointer tool.
-     - 'pause' / 'over': up/down (d-pad or the left stick) moves a
-       visible .pad-focus selection between the overlay's two
-       buttons, A activates the selection through its normal click
-       handler, and on the pause screen Start also resumes.
+     - 'pause' / 'over': up/down AND left/right (d-pad or the left
+       stick) move a visible .pad-focus selection through the
+       overlay's buttons in display order, A activates the selection
+       through its normal click handler, and on the pause screen
+       Start also resumes. On the game-over screen the list is
+       SEND SCORE -> RETRY -> TITLE, rebuilt every frame from the
+       buttons' live disabled state: SEND SCORE joins the list only
+       while the ranking module has it enabled (a sendable run, not
+       yet sent), so a debug / zero-score / already-sent run skips
+       straight to RETRY. The name field is deliberately NOT a pad
+       stop (the agreed cut-down): the pad cannot type, and the send
+       uses the name saved from a previous send, or NO NAME. The
+       NEW RECORD badge is display-only and never a stop, so its
+       extra row cannot disturb the order. While the settlement
+       sequence runs, no selection is shown at all — the buttons
+       are dimmed and inert then, and A / Start mean "skip".
    Every action goes through padTakeEdge(), so a press is spent
    exactly once, in exactly one state: a press pollPadUI spends on a
    menu can never resurface as a bomb or a re-pause in the play
@@ -3426,19 +3748,33 @@ updateBombBtn();
    Where the pad is policy-blocked, samplePad() reports no pad and
    this whole block is inert — the pad stays silently disabled. */
 var padSeen=false;
-var padStickArm=true;
+var padStickArm=true, padStickArmX=true;
 var padMenuState=null, padMenuIndex=0;
+/* the pad's stops on the current menu screen, in display order.
+   Rebuilt on every call from the buttons' live state, so a button
+   that enables / disables mid-screen (SEND SCORE arming when the
+   game-over overlay opens, disabling again while it sends and
+   once it is sent) joins / leaves the list on its own. */
 function padMenuItems(){
   if(state==='pause') return [document.getElementById('btnResume'), document.getElementById('btnPauseToTitle')];
-  if(state==='over') return [document.getElementById('btnRetry'), document.getElementById('btnToTitle')];
+  if(state==='over'){
+    var items=[];
+    var send=document.getElementById('btnSendScore');
+    if(send && !send.disabled) items.push(send);
+    items.push(document.getElementById('btnRetry'), document.getElementById('btnToTitle'));
+    return items;
+  }
   return null;
 }
 function applyPadMenu(){
   var items=padMenuItems(); if(!items) return;
+  clearPadMenu();   /* first clear everywhere: a button that just left the list (SEND SCORE once sent) must not keep a stale ring next to the live one */
+  if(padMenuIndex>=items.length) padMenuIndex=items.length-1;   /* the list can shrink under the selection (a send completing) */
+  if(padMenuIndex<0) padMenuIndex=0;
   items.forEach(function(b,i){ if(b) b.classList.toggle('pad-focus', padSeen && i===padMenuIndex); });
 }
 function clearPadMenu(){
-  ['btnResume','btnPauseToTitle','btnRetry','btnToTitle'].forEach(function(id){
+  ['btnResume','btnPauseToTitle','btnSendScore','btnRetry','btnToTitle'].forEach(function(id){
     var b=document.getElementById(id); if(b) b.classList.remove('pad-focus');
   });
 }
@@ -3447,11 +3783,16 @@ function pollPadUI(){
      entering pause / game over always starts on the first item */
   if(state!==padMenuState){
     padMenuState=state;
-    if(state==='pause'||state==='over'){ padMenuIndex=0; applyPadMenu(); }
+    if(state==='pause'||state==='over'){
+      padMenuIndex=0;
+      /* game over opens mid-settlement: no selection ring until
+         the sequence lands (the settle branch below keeps it off) */
+      if(state==='over' && settleActive) clearPadMenu(); else applyPadMenu();
+    }
     else clearPadMenu();
   }
-  if(!padNow.present){ padStickArm=true; return; }
-  if(!padSeen){ padSeen=true; if(state==='pause'||state==='over') applyPadMenu(); }
+  if(!padNow.present){ padStickArm=true; padStickArmX=true; return; }
+  if(!padSeen){ padSeen=true; if((state==='pause'||state==='over') && !(state==='over'&&settleActive)) applyPadMenu(); }
   /* the left stick joins d-pad up/down as a one-shot per push: it
      must come back under 0.3 before it can move the selection again.
      A push raises the matching edge flag for THIS frame only —
@@ -3459,7 +3800,9 @@ function pollPadUI(){
      stick-raised edge can never leak into a later frame. */
   if(Math.abs(padNow.ay)>0.5){ if(padStickArm){ if(padNow.ay<0) padEdge.up=true; else padEdge.down=true; padStickArm=false; } }
   else if(Math.abs(padNow.ay)<0.3) padStickArm=true;
-  if(padEdge.a||padEdge.start||padEdge.up||padEdge.down||Math.abs(padNow.ax)>0.3||Math.abs(padNow.ay)>0.3) resetIdle();   /* pad input is activity too: it holds off the attract OP */
+  if(Math.abs(padNow.ax)>0.5){ if(padStickArmX){ if(padNow.ax<0) padEdge.left=true; else padEdge.right=true; padStickArmX=false; } }
+  else if(Math.abs(padNow.ax)<0.3) padStickArmX=true;
+  if(padEdge.a||padEdge.start||padEdge.up||padEdge.down||padEdge.left||padEdge.right||Math.abs(padNow.ax)>0.3||Math.abs(padNow.ay)>0.3) resetIdle();   /* pad input is activity too: it holds off the attract OP */
   if(state==='op'){
     var skipA=padTakeEdge('a'), skipStart=padTakeEdge('start');
     if(skipA||skipStart) endOp(true);
@@ -3471,9 +3814,25 @@ function pollPadUI(){
     return;
   }
   if(state==='pause'||state==='over'){
+    /* settlement playing: pad A / Start skips it (the tap-to-skip's
+       pad twin) instead of activating a still-dimmed menu button */
+    if(state==='over' && settleActive){
+      clearPadMenu();   /* no selection ring while the controls are dimmed and inert */
+      var settleSkipA=padTakeEdge('a'), settleSkipStart=padTakeEdge('start');
+      if(settleSkipA||settleSkipStart){ finishSettlement(true); sfx.settleTick(0.5); }
+      return;
+    }
     var items=padMenuItems(); if(!items) return;
-    if(padTakeEdge('up')){ padMenuIndex=(padMenuIndex+items.length-1)%items.length; applyPadMenu(); }
-    if(padTakeEdge('down')){ padMenuIndex=(padMenuIndex+1)%items.length; applyPadMenu(); }
+    if(padMenuIndex>=items.length) padMenuIndex=items.length-1;
+    /* one list in display order: up / left step back, down / right
+       step forward — so on the RETRY | TITLE row, left and right
+       cross between the two buttons directly. The name field is
+       not a stop (see padMenuItems). */
+    var goPrev=padTakeEdge('up')||padTakeEdge('left');
+    var goNext=padTakeEdge('down')||padTakeEdge('right');
+    if(goPrev) padMenuIndex=(padMenuIndex+items.length-1)%items.length;
+    if(goNext) padMenuIndex=(padMenuIndex+1)%items.length;
+    applyPadMenu();   /* every frame, not just on a move: the ring tracks the live list (SEND arming, a send completing) and lands the moment the settlement ends */
     if(state==='pause' && padTakeEdge('start')){ togglePause(); return; }
     if(padTakeEdge('a')){ var btn=items[padMenuIndex]; if(btn) btn.click(); }
   }
@@ -6525,5 +6884,9 @@ scheduleRaf();
   watch(ovTitle, function(){ if(ovTitle.hidden) closeRank(); });
 })();
 </script>
+<footer style="max-width:480px;margin:10px auto 26px;padding:0 14px;text-align:center;font-size:11px;line-height:1.7;color:#8a93a6;">
+  本作品は『ブルーアーカイブ』の非公式ファンメイド作品です。公式（ネクソン／Yostar）とは関係ありません。<br>
+  This is an unofficial fan-made work. Not affiliated with the official game.
+</footer>
 </body>
 </html>
