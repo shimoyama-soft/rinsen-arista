@@ -6832,7 +6832,10 @@ scheduleRaf();
     sendScore=isFinite(n)?n:0;
     try{
       var saved=localStorage.getItem(NAME_KEY);
-      if(saved) rankName.value=saved;
+      /* a past empty send stored the NO NAME fallback as if it were
+         a typed name; never prefill that — the field starts empty
+         and an empty send still goes out as NO NAME */
+      rankName.value=(saved && saved!=='NO NAME')?saved:'';
     }catch(e){}
     var isDebug=!!(overDetail && /DEBUG PLAY/.test(overDetail.textContent||''));
     if(isDebug) setSend(true, 'SEND SCORE', 'デバッグプレイは送信できません');
@@ -6852,7 +6855,12 @@ scheduleRaf();
     }).then(function(){
       sendBusy=false; sendDone=true;
       setSend(true, 'SENT ✓', 'ランキングに送信しました');
-      try{ localStorage.setItem(NAME_KEY, name); }catch(e){}
+      try{
+        /* remember only a name the player actually typed; the
+           NO NAME fallback must not come back as a prefill */
+        if(name!=='NO NAME') localStorage.setItem(NAME_KEY, name);
+        else localStorage.removeItem(NAME_KEY);
+      }catch(e){}
     }).catch(function(){
       sendBusy=false;
       setSend(false, 'SEND SCORE', '送信できませんでした');
@@ -6864,6 +6872,12 @@ scheduleRaf();
      field keeps its keys to itself regardless) */
   ['keydown','keypress','keyup'].forEach(function(t){
     rankName.addEventListener(t, function(e){ e.stopPropagation(); });
+  });
+  /* if the field somehow still holds the NO NAME fallback when the
+     player taps in to type, clear it instead of making them
+     backspace through it; leaving it empty still sends as NO NAME */
+  rankName.addEventListener('focus', function(){
+    if(rankName.value==='NO NAME') rankName.value='';
   });
 
   /* ---------- overlay observation ----------
