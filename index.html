@@ -918,7 +918,7 @@
         <p class="hl-jp">全5ステージを進み、最終ボスを倒すと、スコア・残機・武器Lvを引き継いで次周回（LOOP）へ。残機が尽きたらゲームオーバー。</p>
         <p class="hl-en">Fight through all 5 stages and beat the final boss to carry your score, lives and weapon levels into the next LOOP. Run out of lives and it's game over.</p>
         <div class="ctrl-grid">
-          <div class="ctrl"><span class="key">DRAG</span><span class="hl-jp">タッチ：ドラッグで移動（自機は指の少し上を飛ぶ）</span><span class="hl-en">Touch: drag to move (your ship flies slightly above your finger)</span></div>
+          <div class="ctrl"><span class="key">DRAG</span><span class="hl-jp">タッチ：ドラッグで移動（自機は指の少し上を飛ぶ）。マウス：ドラッグで移動（自機はカーソルの位置そのものを飛ぶ）</span><span class="hl-en">Touch: drag to move (your ship flies slightly above your finger). Mouse: drag to move (your ship flies exactly at the cursor)</span></div>
           <div class="ctrl"><span class="key">←→↑↓</span><span class="hl-jp">PC：矢印キー／WASDで移動、<b>X</b>／<b>右クリック</b>＝SUPERNOVA、<b>P</b>＝ポーズ</span><span class="hl-en">PC: Arrow keys / WASD to move, <b>X</b> / <b>Right-click</b> = SUPERNOVA, <b>P</b> = Pause</span></div>
           <div class="ctrl"><span class="key">PAD</span><span class="hl-jp">Xboxコントローラー：左スティックで移動、<b>A</b>＝SUPERNOVA・決定、<b>Start</b>＝ポーズ・開始</span><span class="hl-en">Xbox controller: left stick to move, <b>A</b> = SUPERNOVA / confirm, <b>Start</b> = Pause / start</span></div>
           <div class="ctrl"><span class="key">AUTO</span><span class="hl-jp">ショットは自動——押しっぱなし不要</span><span class="hl-en">Shots fire automatically — no need to hold anything down</span></div>
@@ -3400,6 +3400,22 @@ function cancelAuto(){
   addFloat(player.x, player.y-58, 'AUTO OFF - MANUAL', '#ffd23f', 13);
 }
 var pointer={down:false,x:0,y:0,id:null};
+/* Pointer offset by input kind. A finger hides the ship, so a touch
+   drag flies the ship 64px ABOVE the fingertip; a mouse cursor hides
+   nothing, so a mouse drag flies the ship exactly AT the cursor —
+   keeping the finger offset there only makes the ship sit away from
+   where the player is aiming, which costs hits. pointerKind follows
+   the LAST pointer used (set from e.pointerType on pointerdown /
+   pointermove; pen counts as mouse-precise). pointerOff eases toward
+   pointerOffGoal so switching kinds mid-drag glides the ship instead
+   of snapping it. Keys and the gamepad never touch any of this. */
+var pointerKind='touch';
+var pointerOff=64, pointerOffGoal=64;
+function notePointerKind(e){
+  var t=(e&&e.pointerType)||'';
+  if(t==='mouse'||t==='pen'){ pointerKind='mouse'; pointerOffGoal=0; }
+  else if(t==='touch'){ pointerKind='touch'; pointerOffGoal=64; }
+}
 function canvasPos(e){
   var r=cv.getBoundingClientRect();
   return { x:(e.clientX-r.left)/r.width*W, y:(e.clientY-r.top)/r.height*H };
@@ -3433,6 +3449,7 @@ function tryRightBomb(){
   useBomb();
 }
 cv.addEventListener('pointerdown', function(e){
+  notePointerKind(e);   /* last-used input kind drives the drag offset (see notePointerKind) */
   if(e.button===2){   /* right-click = SUPERNOVA (mouse play): fire once on the press, never start a drag and never move the ship to the click point */
     e.preventDefault();
     tryRightBomb();
@@ -3448,6 +3465,7 @@ cv.addEventListener('mousedown', function(e){
   tryRightBomb();
 });
 cv.addEventListener('pointermove', function(e){
+  notePointerKind(e);   /* hover moves count too: a mouse moving over the canvas is the last-used input */
   if((e.buttons&2)!==0){ if(!rightMoveSeen){ rightMoveSeen=true; tryRightBomb(); } }
   else if(rightMoveSeen){ rightMoveSeen=false; }
   if(!pointer.down||e.pointerId!==pointer.id) return; var p=canvasPos(e); pointer.x=p.x; pointer.y=p.y;
@@ -4005,9 +4023,19 @@ function update(dt){
   if(keys['arrowdown']||keys['s']) my+=1;
   inputX=mx; inputY=my;
   if(mx||my){ var m=Math.hypot(mx,my); p.x+=mx/m*sp*dt; p.y+=my/m*sp*dt; }
-  /* --- movement: pointer drag (ship flies above the finger) --- */
+  /* --- movement: pointer drag (offset depends on input kind) ---
+     touch: the ship flies 64px above the finger so the finger never
+     hides it. mouse: no offset — the ship sits exactly on the cursor.
+     pointerOff eases between the two goals (see notePointerKind) so a
+     mid-drag kind switch glides instead of jumping, and the target
+     clamp widens with it: at full offset it is the old fixed clamp
+     (inset 10 top / 12 bottom from the ship's own range), at zero
+     offset the target may use the ship's full clamp range. */
   if(pointer.down){
-    var tx=clamp(pointer.x,24,W-24), ty=clamp(pointer.y-64,90,H-84);
+    pointerOff+=(pointerOffGoal-pointerOff)*Math.min(1,dt*12);
+    if(Math.abs(pointerOffGoal-pointerOff)<0.5) pointerOff=pointerOffGoal;
+    var offK=pointerOff/64;
+    var tx=clamp(pointer.x,24,W-24), ty=clamp(pointer.y-pointerOff,80+10*offK,H-72-12*offK);
     /* bank intent is read from the drag direction BEFORE the ship catches up,
        so the lean is held while the finger keeps pulling sideways */
     inputX=clamp((tx-p.x)/70,-1,1); inputY=clamp((ty-p.y)/70,-1,1);
